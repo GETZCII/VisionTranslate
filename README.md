@@ -79,4 +79,4 @@ VisionTranslate, resimlerdeki veya ekran görüntülerindeki İngilizce metinler
 
 ### 👨‍💻 Author / Yapımcı
 
-Developed by **[Senin Kullanıcı Adın]**
+Developed by **GETZCII(Muhammed Berat YILMAZ)**
