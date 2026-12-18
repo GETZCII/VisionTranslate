@@ -1,3 +1,4 @@
+pub mod capture;
 pub mod config;
 pub mod doctor;
 pub mod error;
@@ -8,6 +9,7 @@ pub mod ocr;
 pub mod translate;
 pub mod tts;
 
+pub use capture::{capture_screen, CaptureRegion};
 pub use config::{AppConfig, OcrBackendChoice, TranslationDomain, TranslatorChoice};
 pub use doctor::SystemDiagnostics;
 pub use error::CoreError;
@@ -135,5 +137,41 @@ mod tests {
         let serialized = serde_json::to_string(&cfg).unwrap();
         let deserialized: AppConfig = serde_json::from_str(&serialized).unwrap();
         assert_eq!(cfg, deserialized);
+    }
+
+    #[test]
+    fn test_capture_region_parse_valid_and_invalid() {
+        let parsed = CaptureRegion::parse("10, 20, 640, 480").expect("valid region");
+        assert_eq!(
+            parsed,
+            CaptureRegion {
+                x: 10,
+                y: 20,
+                width: 640,
+                height: 480
+            }
+        );
+
+        let neg_origin = CaptureRegion::parse("-1920,0,800,600").expect("negative monitor offset");
+        assert_eq!(neg_origin.x, -1920);
+
+        assert!(CaptureRegion::parse("0,0,0,100").is_err());
+        assert!(CaptureRegion::parse("0,0,100").is_err());
+        assert!(CaptureRegion::parse("abc,0,100,100").is_err());
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn test_windows_screen_capture_region() {
+        let region = CaptureRegion {
+            x: 0,
+            y: 0,
+            width: 160,
+            height: 120,
+        };
+        let img = capture_screen(Some(region), false).expect("Windows GDI capture should succeed");
+        assert_eq!(img.width, 160);
+        assert_eq!(img.height, 120);
+        assert!(!img.png_bytes.is_empty());
     }
 }

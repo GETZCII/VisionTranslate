@@ -5,9 +5,9 @@ use eframe::egui::{self, ColorImage, RichText, ScrollArea, TextureHandle, Textur
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver};
 use vision_translate_core::{
-    run_ocr, run_translation, vision_translate_one_shot, AppConfig, HistoryEntry, HistoryStore,
-    Language, OcrBackendChoice, PreparedImage, SystemDiagnostics, TranslationDomain,
-    TranslationRequest, TranslatorChoice, TtsController,
+    capture_screen, run_ocr, run_translation, vision_translate_one_shot, AppConfig, CaptureRegion,
+    HistoryEntry, HistoryStore, Language, OcrBackendChoice, PreparedImage, SystemDiagnostics,
+    TranslationDomain, TranslationRequest, TranslatorChoice, TtsController,
 };
 
 enum WorkerMessage {
@@ -259,6 +259,25 @@ impl VisionTranslateApp {
         }
     }
 
+    fn handle_capture_screen(&mut self, ctx: &egui::Context) {
+        let region = if self.config.capture_region.trim().is_empty() {
+            None
+        } else {
+            match CaptureRegion::parse(&self.config.capture_region) {
+                Ok(r) => Some(r),
+                Err(err) => {
+                    self.set_status(err.to_string(), true);
+                    return;
+                }
+            }
+        };
+
+        match capture_screen(region, self.config.upscale_small_images) {
+            Ok(prepared) => self.dispatch_image_pipeline(ctx, prepared),
+            Err(err) => self.set_status(err.to_string(), true),
+        }
+    }
+
     fn swap_languages(&mut self) {
         if self.config.source_lang == Language::Auto {
             return;
@@ -275,7 +294,7 @@ impl VisionTranslateApp {
                     .strong()
                     .color(ACCENT_BLUE),
             );
-            badge(ui, "v2.0 Rust", ACCENT_EMERALD);
+            badge(ui, "v2.1 Rust", ACCENT_EMERALD);
             ui.separator();
 
             egui::ComboBox::from_id_salt("source_lang_combo")
@@ -347,6 +366,14 @@ impl VisionTranslateApp {
                 .clicked()
             {
                 self.handle_paste(ctx);
+            }
+
+            if ui
+                .add_enabled(!self.is_busy, egui::Button::new("📸 Capture Screen"))
+                .on_hover_text("Capture the full screen or configured region from Settings")
+                .clicked()
+            {
+                self.handle_capture_screen(ctx);
             }
 
             #[cfg(any(target_os = "windows", target_os = "macos"))]
@@ -613,6 +640,14 @@ impl VisionTranslateApp {
                             ui.add(
                                 egui::TextEdit::singleline(&mut self.config.tesseract_path)
                                     .hint_text("Auto-detected if empty")
+                                    .desired_width(270.0),
+                            );
+                            ui.end_row();
+
+                            ui.label("Capture Region (opt):");
+                            ui.add(
+                                egui::TextEdit::singleline(&mut self.config.capture_region)
+                                    .hint_text("x,y,width,height (empty = full screen)")
                                     .desired_width(270.0),
                             );
                             ui.end_row();

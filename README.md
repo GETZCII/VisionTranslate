@@ -40,8 +40,13 @@ Version 1.0 was a 43 MB bundled Python + Tkinter `.exe` limited to English -> Tu
 
 ## Quick Start
 
-### 1. Download Prebuilt Binaries
-Grab the latest archive for Windows, Linux, or macOS from [**GitHub Releases**](https://github.com/GETZCII/VisionTranslate/releases).
+### 1. Download Prebuilt Binaries or Install via Cargo
+Grab the latest archive for Windows, Linux, or macOS from [**GitHub Releases**](https://github.com/GETZCII/VisionTranslate/releases), or install via Cargo (once published on crates.io):
+
+```bash
+cargo install vision-translate-cli
+cargo install vision-translate-gui
+```
 
 ### 2. Run the Desktop App
 Launch `vision-translate` (`vision-translate.exe` on Windows):
@@ -57,6 +62,13 @@ vt doctor
 
 # Extract text from an image and translate English -> Turkish
 vt image screenshot.png --from en --to tr
+
+# Capture your screen directly (or a specific x,y,width,height region) and translate
+vt capture --from en --to tr
+vt capture --region 100,100,800,300 --save capture.png --from en --to tr --json
+
+# Batch OCR & translate an entire folder of screenshots into a Markdown report
+vt batch ./screenshots --from en --to tr --output translations.md
 
 # Translate whatever image or text is currently on your clipboard as JSON
 vt clipboard --to tr --json

@@ -5,9 +5,9 @@ use serde::Serialize;
 use std::path::PathBuf;
 use std::process;
 use vision_translate_core::{
-    run_ocr, run_translation, vision_translate_one_shot, AppConfig, CoreError, HistoryEntry,
-    HistoryStore, Language, OcrBackendChoice, PreparedImage, SystemDiagnostics, TranslationDomain,
-    TranslationRequest, TranslatorChoice, TtsController,
+    capture_screen, run_ocr, run_translation, vision_translate_one_shot, AppConfig, CaptureRegion,
+    CoreError, HistoryEntry, HistoryStore, Language, OcrBackendChoice, PreparedImage,
+    SystemDiagnostics, TranslationDomain, TranslationRequest, TranslatorChoice, TtsController,
 };
 
 #[derive(Parser)]
@@ -25,6 +25,10 @@ struct Cli {
 enum Commands {
     /// Extract text from an image file and translate it.
     Image(ImageArgs),
+    /// Capture the screen (or a region) directly, run OCR, and translate it.
+    Capture(CaptureArgs),
+    /// Batch OCR and translate all images in a directory.
+    Batch(BatchArgs),
     /// Read an image or text from the system clipboard and translate it.
     Clipboard(ClipboardArgs),
     /// Translate plain text directly.
@@ -114,6 +118,57 @@ struct ImageArgs {
     /// Copy the translated text to the clipboard.
     #[arg(long)]
     copy: bool,
+    /// Emit machine-readable JSON output.
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Args)]
+struct CaptureArgs {
+    /// Optional screen rectangle in virtual desktop coordinates: x,y,width,height
+    #[arg(long)]
+    region: Option<String>,
+    /// Optional path to save the captured PNG screenshot.
+    #[arg(long)]
+    save: Option<PathBuf>,
+    #[arg(long, default_value = "en")]
+    from: String,
+    #[arg(long, default_value = "tr")]
+    to: String,
+    #[arg(long, value_enum)]
+    ocr: Option<CliOcr>,
+    #[arg(long, value_enum)]
+    translator: Option<CliTranslator>,
+    #[arg(long, value_enum)]
+    domain: Option<CliDomain>,
+    /// Speak the translated text aloud.
+    #[arg(long)]
+    speak: bool,
+    /// Copy the translated text to the clipboard.
+    #[arg(long)]
+    copy: bool,
+    /// Emit machine-readable JSON output.
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Args)]
+struct BatchArgs {
+    /// Directory containing images (PNG, JPEG, BMP, WebP).
+    dir: PathBuf,
+    #[arg(long, default_value = "en")]
+    from: String,
+    #[arg(long, default_value = "tr")]
+    to: String,
+    #[arg(long, value_enum)]
+    ocr: Option<CliOcr>,
+    #[arg(long, value_enum)]
+    translator: Option<CliTranslator>,
+    #[arg(long, value_enum)]
+    domain: Option<CliDomain>,
+    /// Optional Markdown or JSON file path to write the batch report.
+    #[arg(long)]
+    output: Option<PathBuf>,
     /// Emit machine-readable JSON output.
     #[arg(long)]
     json: bool,
@@ -256,6 +311,29 @@ fn run(cli: Cli) -> Result<(), String> {
                 .map_err(|e| e.to_string())?;
             let out = process_image_and_translate(&img, source, target, &cfg)?;
             finish_output(out, target, args.speak, args.copy, args.json)
+        }
+        Commands::Capture(args) => {
+            let source = parse_lang(&args.from)?;
+            let target = parse_target_lang(&args.to)?;
+            let cfg = override_config(&base_config, args.ocr, args.translator, args.domain);
+            let region = match args.region.as_deref() {
+                Some(spec) => Some(CaptureRegion::parse(spec).map_err(|e| e.to_string())?),
+                None => None,
+            };
+            let img =
+                capture_screen(region, cfg.upscale_small_images).map_err(|e| e.to_string())?;
+            if let Some(save_path) = &args.save {
+                std::fs::write(save_path, &img.png_bytes)
+                    .map_err(|e| format!("Failed to save capture: {e}"))?;
+            }
+            let out = process_image_and_translate(&img, source, target, &cfg)?;
+            finish_output(out, target, args.speak, args.copy, args.json)
+        }
+        Commands::Batch(args) => {
+            let source = parse_lang(&args.from)?;
+            let target = parse_target_lang(&args.to)?;
+            let cfg = override_config(&base_config, args.ocr, args.translator, args.domain);
+            run_batch_command(&args, source, target, &cfg)
         }
         Commands::Clipboard(args) => {
             let source = parse_lang(&args.from)?;
@@ -501,4 +579,116 @@ fn finish_output(
     }
 
     Ok(())
+}
+
+#[derive(Serialize)]
+struct BatchItemOutput {
+    file: String,
+    ok: bool,
+    extracted_text: Option<String>,
+    translated_text: Option<String>,
+    error: Option<String>,
+}
+
+fn is_supported_image_ext(path: &std::path::Path) -> bool {
+    matches!(
+        path.extension()
+            .and_then(|e| e.to_str())
+            .map(|s| s.to_ascii_lowercase())
+            .as_deref(),
+        Some("png" | "jpg" | "jpeg" | "bmp" | "webp")
+    )
+}
+
+fn run_batch_command(
+    args: &BatchArgs,
+    source: Language,
+    target: Language,
+    cfg: &AppConfig,
+) -> Result<(), String> {
+    if !args.dir.is_dir() {
+        return Err(format!("Not a directory: {}", args.dir.display()));
+    }
+
+    let mut files: Vec<PathBuf> = std::fs::read_dir(&args.dir)
+        .map_err(|e| format!("Failed to read directory: {e}"))?
+        .filter_map(|entry| entry.ok().map(|e| e.path()))
+        .filter(|path| path.is_file() && is_supported_image_ext(path))
+        .collect();
+    files.sort();
+
+    if files.is_empty() {
+        return Err(format!(
+            "No supported images (png, jpg, jpeg, bmp, webp) found in {}",
+            args.dir.display()
+        ));
+    }
+
+    let mut results = Vec::with_capacity(files.len());
+    for path in &files {
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("unknown")
+            .to_string();
+
+        match PreparedImage::prepare_from_path(path, cfg.upscale_small_images)
+            .map_err(|e| e.to_string())
+            .and_then(|img| process_image_and_translate(&img, source, target, cfg))
+        {
+            Ok(out) => results.push(BatchItemOutput {
+                file: name,
+                ok: true,
+                extracted_text: Some(out.extracted_text),
+                translated_text: Some(out.translated_text),
+                error: None,
+            }),
+            Err(err) => results.push(BatchItemOutput {
+                file: name,
+                ok: false,
+                extracted_text: None,
+                translated_text: None,
+                error: Some(err),
+            }),
+        }
+    }
+
+    let rendered = if args.json {
+        serde_json::to_string_pretty(&results).map_err(|e| e.to_string())?
+    } else {
+        let mut md = format!(
+            "# VisionTranslate Batch Report ({} -> {})\n\n",
+            source.code(),
+            target.code()
+        );
+        for item in &results {
+            md.push_str(&format!("## {}\n", item.file));
+            if item.ok {
+                md.push_str(&format!(
+                    "- **Source:** {}\n- **Translation:** {}\n\n",
+                    item.extracted_text.as_deref().unwrap_or(""),
+                    item.translated_text.as_deref().unwrap_or("")
+                ));
+            } else {
+                md.push_str(&format!(
+                    "- **Error:** {}\n\n",
+                    item.error.as_deref().unwrap_or("Unknown error")
+                ));
+            }
+        }
+        md
+    };
+
+    if let Some(output_path) = &args.output {
+        std::fs::write(output_path, &rendered)
+            .map_err(|e| format!("Failed to write report: {e}"))?;
+    }
+    println!("{rendered}");
+
+    let failed = results.iter().filter(|r| !r.ok).count();
+    if failed == results.len() {
+        Err("All images in batch failed OCR/translation.".to_string())
+    } else {
+        Ok(())
+    }
 }

@@ -5,6 +5,9 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme = "../../README.md"
 description = "Native pure-Rust desktop GUI for VisionTranslate"
 
 [[bin]]
@@ -12,7 +15,7 @@ name = "vision-translate"
 path = "src/main.rs"
 
 [dependencies]
-vision-translate-core = { path = "../vision-translate-core" }
+vision-translate-core = { version = "2.1.0", path = "../vision-translate-core" }
 eframe.workspace = true
 arboard.workspace = true
 chrono.workspace = true

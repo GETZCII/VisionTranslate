@@ -2,6 +2,14 @@
 
 All notable changes to **VisionTranslate** are documented in this file.
 
+## [2.1.0] - 2026-12-18
+
+### Added
+- **Native Screen Capture (`vision-translate-core::capture`):** Direct OS screen capture using Win32 GDI (`BitBlt` / `GetDIBits`) on Windows, `screencapture` on macOS, and `grim` / `gnome-screenshot` / `import` on Linux, with optional `x,y,width,height` region cropping.
+- **CLI `vt capture` & `vt batch`:** Capture the screen directly from the terminal (`vt capture --region x,y,w,h --save out.png`) or batch-process an entire folder of screenshots into Markdown/JSON (`vt batch <dir> --output report.md`).
+- **GUI `Capture Screen` Button & Region Setting:** Capture and translate the full virtual desktop or a configured screen region in one click from the toolbar.
+- **`crates.io` Packaging Readiness:** Added workspace `keywords`, `categories`, `readme`, and versioned internal dependency declarations across all three crates.
+
 ## [2.0.0] - 2026-12-18
 
 ### Added
