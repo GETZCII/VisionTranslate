@@ -5,7 +5,10 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "Core OCR, image preparation, multi-provider translation, and TTS engine for VisionTranslate"
+keywords.workspace = true
+categories.workspace = true
+readme = "../../README.md"
+description = "Core OCR, native screen capture, image preparation, multi-provider translation, and TTS engine for VisionTranslate"
 
 [dependencies]
 serde.workspace = true
@@ -26,4 +29,7 @@ windows = { version = "0.58", features = [
     "Graphics_Imaging",
     "Media_Ocr",
     "Storage_Streams",
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_WindowsAndMessaging",
 ] }

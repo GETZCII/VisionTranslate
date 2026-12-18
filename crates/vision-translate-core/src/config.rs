@@ -132,6 +132,7 @@ pub struct AppConfig {
     pub auto_translate_on_paste: bool,
     pub upscale_small_images: bool,
     pub dark_mode: bool,
+    pub capture_region: String,
 }
 
 impl Default for AppConfig {
@@ -150,6 +151,7 @@ impl Default for AppConfig {
             auto_translate_on_paste: true,
             upscale_small_images: true,
             dark_mode: true,
+            capture_region: String::new(),
         }
     }
 }

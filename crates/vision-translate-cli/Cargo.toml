@@ -5,14 +5,17 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "Fast CLI for VisionTranslate OCR and instant translation"
+keywords.workspace = true
+categories.workspace = true
+readme = "../../README.md"
+description = "Fast CLI for VisionTranslate native screen capture, OCR, batch folder translation, and TTS"
 
 [[bin]]
 name = "vt"
 path = "src/main.rs"
 
 [dependencies]
-vision-translate-core = { path = "../vision-translate-core" }
+vision-translate-core = { version = "2.1.0", path = "../vision-translate-core" }
 clap.workspace = true
 arboard.workspace = true
 serde.workspace = true
