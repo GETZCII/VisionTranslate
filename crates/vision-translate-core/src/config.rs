@@ -115,6 +115,92 @@ impl TranslationDomain {
     }
 }
 
+/// Text-to-speech engine selection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum TtsBackendChoice {
+    /// Free natural cloud neural voices (falls back to offline OS voice if offline).
+    #[default]
+    NeuralCloud,
+    /// OpenAI `/v1/audio/speech` studio neural voices.
+    OpenAiNeural,
+    /// Local offline OS speech synthesis (WinRT OneCore on Windows, say/espeak on Unix).
+    SystemOffline,
+}
+
+impl TtsBackendChoice {
+    /// All selectable TTS engine options.
+    pub fn all() -> &'static [TtsBackendChoice] {
+        &[
+            TtsBackendChoice::NeuralCloud,
+            TtsBackendChoice::OpenAiNeural,
+            TtsBackendChoice::SystemOffline,
+        ]
+    }
+
+    /// Display label for UI controls.
+    pub fn display_name(self) -> &'static str {
+        match self {
+            TtsBackendChoice::NeuralCloud => "Neural Cloud (Natural, Free)",
+            TtsBackendChoice::OpenAiNeural => "OpenAI Neural Speech (API Key)",
+            TtsBackendChoice::SystemOffline => "Offline System Voice",
+        }
+    }
+}
+
+/// Built-in voices supported by OpenAI `/v1/audio/speech`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum OpenAiVoice {
+    #[default]
+    Nova,
+    Alloy,
+    Ash,
+    Coral,
+    Onyx,
+    Sage,
+    Shimmer,
+}
+
+impl OpenAiVoice {
+    /// All supported OpenAI speech voices.
+    pub fn all() -> &'static [OpenAiVoice] {
+        &[
+            OpenAiVoice::Nova,
+            OpenAiVoice::Alloy,
+            OpenAiVoice::Ash,
+            OpenAiVoice::Coral,
+            OpenAiVoice::Onyx,
+            OpenAiVoice::Sage,
+            OpenAiVoice::Shimmer,
+        ]
+    }
+
+    /// Lowercase API identifier expected by OpenAI.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            OpenAiVoice::Nova => "nova",
+            OpenAiVoice::Alloy => "alloy",
+            OpenAiVoice::Ash => "ash",
+            OpenAiVoice::Coral => "coral",
+            OpenAiVoice::Onyx => "onyx",
+            OpenAiVoice::Sage => "sage",
+            OpenAiVoice::Shimmer => "shimmer",
+        }
+    }
+
+    /// Human-readable label for UI dropdowns.
+    pub fn display_name(self) -> &'static str {
+        match self {
+            OpenAiVoice::Nova => "Nova (Warm & Clear)",
+            OpenAiVoice::Alloy => "Alloy (Balanced)",
+            OpenAiVoice::Ash => "Ash (Expressive)",
+            OpenAiVoice::Coral => "Coral (Bright)",
+            OpenAiVoice::Onyx => "Onyx (Deep)",
+            OpenAiVoice::Sage => "Sage (Calm)",
+            OpenAiVoice::Shimmer => "Shimmer (Soft)",
+        }
+    }
+}
+
 /// Persistent user configuration stored under the OS config directory.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(default)]
@@ -133,6 +219,10 @@ pub struct AppConfig {
     pub upscale_small_images: bool,
     pub dark_mode: bool,
     pub capture_region: String,
+    pub tts_backend: TtsBackendChoice,
+    pub openai_tts_voice: OpenAiVoice,
+    pub tts_speed_percent: u32,
+    pub tts_volume_percent: u32,
 }
 
 impl Default for AppConfig {
@@ -152,6 +242,10 @@ impl Default for AppConfig {
             upscale_small_images: true,
             dark_mode: true,
             capture_region: String::new(),
+            tts_backend: TtsBackendChoice::NeuralCloud,
+            openai_tts_voice: OpenAiVoice::Nova,
+            tts_speed_percent: 100,
+            tts_volume_percent: 100,
         }
     }
 }

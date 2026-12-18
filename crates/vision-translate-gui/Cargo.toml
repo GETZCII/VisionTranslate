@@ -15,7 +15,7 @@ name = "vision-translate"
 path = "src/main.rs"
 
 [dependencies]
-vision-translate-core = { version = "2.1.0", path = "../vision-translate-core" }
+vision-translate-core = { version = "2.2.0", path = "../vision-translate-core" }
 eframe.workspace = true
 arboard.workspace = true
 chrono.workspace = true

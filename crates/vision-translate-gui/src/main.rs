@@ -17,7 +17,7 @@ fn main() -> eframe::Result<()> {
     };
 
     eframe::run_native(
-        "VisionTranslate v2.1",
+        "VisionTranslate v2.2",
         options,
         Box::new(|cc| Ok(Box::new(VisionTranslateApp::new(cc)))),
     )

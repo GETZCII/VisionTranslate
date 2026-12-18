@@ -2,6 +2,14 @@
 
 All notable changes to **VisionTranslate** are documented in this file.
 
+## [2.2.0] - 2026-12-18
+
+### Added & Changed
+- **Natural Neural Cloud TTS (New Default):** Replaced robotic Windows SAPI5 subprocess speech with an in-process pure-Rust `rodio` (`symphonia-mp3` + `symphonia-wav`) audio engine streaming natural Neural Cloud voices across 15+ languages with automatic offline fallback.
+- **OpenAI Neural Speech (`/v1/audio/speech`):** Added selectable OpenAI studio voices (`Nova`, `Alloy`, `Ash`, `Coral`, `Onyx`, `Sage`, `Shimmer`).
+- **Upgraded Windows Offline Fallback:** Uses native WinRT `Windows.Media.SpeechSynthesis.SpeechSynthesizer` (OneCore voices) instead of legacy SAPI5 PowerShell calls.
+- **Voice Controls & Preview:** Added `Speech Speed` (75%–150%), `Volume` (10%–100%), and Turkish/English **Test Voice** preview buttons in Settings.
+
 ## [2.1.0] - 2026-12-18
 
 ### Added

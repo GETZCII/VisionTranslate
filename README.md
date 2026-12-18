@@ -33,7 +33,7 @@ Version 1.0 was a 43 MB bundled Python + Tkinter `.exe` limited to English -> Tu
 - **Optional AI Vision & Context-Aware Translation:** Switch OCR and/or Translator to OpenAI (`gpt-4o-mini`, `gpt-4o`, or any OpenAI-compatible base URL) with domain prompts for **General**, **Gaming / UI**, **Technical / Code**, and **Academic** text.
 - **One-Shot Vision Mode:** When both OCR and Translator are set to OpenAI, VisionTranslate extracts and translates in a single API call.
 - **Instant Clipboard & Drag-and-Drop:** Press `Ctrl+V` anywhere in the app or drag & drop PNG/JPEG/BMP/WebP files.
-- **Non-Blocking Text-to-Speech:** Speaks source or translated text using native OS voices (`System.Speech` on Windows, `say` on macOS, `spd-say`/`espeak-ng` on Linux) with instant **Stop** control.
+- **Natural Neural Text-to-Speech (v2.2):** Speaks source or translated text in-process via `rodio` using natural **Neural Cloud** voices (free across 15+ languages), optional **OpenAI Neural Speech** (`Nova`, `Alloy`, `Ash`, `Coral`, `Onyx`, `Sage`, `Shimmer`), or upgraded offline OS voices (WinRT OneCore on Windows, `say` on macOS, `spd-say`/`espeak-ng` on Linux), with speed/volume sliders and instant **Stop** control.
 - **History & Markdown Export:** Keeps your last 50 translations searchable locally and exports cleanly to Markdown.
 
 ---
@@ -102,7 +102,7 @@ export OPENAI_API_KEY="sk-..."
 - Rust stable toolchain (`1.80+`) via [rustup](https://rustup.rs/)
 - On Linux:
   ```bash
-  sudo apt-get install -y libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev pkg-config
+  sudo apt-get install -y libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev libasound2-dev pkg-config
   ```
 
 ### Build & Test

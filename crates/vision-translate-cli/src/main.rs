@@ -310,7 +310,7 @@ fn run(cli: Cli) -> Result<(), String> {
             let img = PreparedImage::prepare_from_path(&args.file, cfg.upscale_small_images)
                 .map_err(|e| e.to_string())?;
             let out = process_image_and_translate(&img, source, target, &cfg)?;
-            finish_output(out, target, args.speak, args.copy, args.json)
+            finish_output(out, target, args.speak, args.copy, args.json, &cfg)
         }
         Commands::Capture(args) => {
             let source = parse_lang(&args.from)?;
@@ -327,7 +327,7 @@ fn run(cli: Cli) -> Result<(), String> {
                     .map_err(|e| format!("Failed to save capture: {e}"))?;
             }
             let out = process_image_and_translate(&img, source, target, &cfg)?;
-            finish_output(out, target, args.speak, args.copy, args.json)
+            finish_output(out, target, args.speak, args.copy, args.json, &cfg)
         }
         Commands::Batch(args) => {
             let source = parse_lang(&args.from)?;
@@ -350,10 +350,10 @@ fn run(cli: Cli) -> Result<(), String> {
                 )
                 .map_err(|e| e.to_string())?;
                 let out = process_image_and_translate(&prepared, source, target, &cfg)?;
-                finish_output(out, target, args.speak, args.copy, args.json)
+                finish_output(out, target, args.speak, args.copy, args.json, &cfg)
             } else if let Ok(text) = clipboard.get_text() {
                 let out = process_text_translation(&text, source, target, &cfg)?;
-                finish_output(out, target, args.speak, args.copy, args.json)
+                finish_output(out, target, args.speak, args.copy, args.json, &cfg)
             } else {
                 Err("Clipboard does not contain an image or text.".to_string())
             }
@@ -363,7 +363,7 @@ fn run(cli: Cli) -> Result<(), String> {
             let target = parse_target_lang(&args.to)?;
             let cfg = override_config(&base_config, None, args.translator, args.domain);
             let out = process_text_translation(&args.input, source, target, &cfg)?;
-            finish_output(out, target, args.speak, args.copy, args.json)
+            finish_output(out, target, args.speak, args.copy, args.json, &cfg)
         }
     }
 }
@@ -536,6 +536,7 @@ fn finish_output(
     speak: bool,
     copy: bool,
     json: bool,
+    cfg: &AppConfig,
 ) -> Result<(), String> {
     if copy {
         if let Ok(mut cb) = Clipboard::new() {
@@ -574,7 +575,7 @@ fn finish_output(
 
     if speak {
         let tts = TtsController::new();
-        tts.speak_blocking(&out.translated_text, target)
+        tts.speak_blocking_with_config(&out.translated_text, target, cfg)
             .map_err(|e| e.to_string())?;
     }
 

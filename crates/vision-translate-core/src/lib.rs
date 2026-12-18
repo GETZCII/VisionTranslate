@@ -10,7 +10,9 @@ pub mod translate;
 pub mod tts;
 
 pub use capture::{capture_screen, CaptureRegion};
-pub use config::{AppConfig, OcrBackendChoice, TranslationDomain, TranslatorChoice};
+pub use config::{
+    AppConfig, OcrBackendChoice, OpenAiVoice, TranslationDomain, TranslatorChoice, TtsBackendChoice,
+};
 pub use doctor::SystemDiagnostics;
 pub use error::CoreError;
 pub use history::{HistoryEntry, HistoryStore};
@@ -21,7 +23,7 @@ pub use translate::{
     run_translation, vision_translate_one_shot, TranslationRequest, TranslationResult,
     VisionTranslateOneShot,
 };
-pub use tts::{is_tts_available, TtsController};
+pub use tts::{is_tts_available, split_tts_chunks, TtsController};
 
 #[cfg(test)]
 mod tests {
@@ -173,5 +175,38 @@ mod tests {
         assert_eq!(img.width, 160);
         assert_eq!(img.height, 120);
         assert!(!img.png_bytes.is_empty());
+    }
+
+    #[test]
+    fn test_split_tts_chunks_turkish_and_long_sentences() {
+        let sample = "Merhaba dünya! Bu yeni nöral ses motoru Türkçe karakterleri (ç, ğ, ı, ö, ş, ü) akıcı biçimde okur. İkinci cümle de burada devam ediyor.";
+        let chunks = split_tts_chunks(sample, 60);
+        assert!(chunks.len() >= 2);
+        for chunk in &chunks {
+            assert!(chunk.chars().count() <= 60);
+            assert!(!chunk.is_empty());
+        }
+
+        let long_word = "a".repeat(25);
+        let split_word = split_tts_chunks(&long_word, 10);
+        assert_eq!(split_word.len(), 3);
+        assert_eq!(split_word.concat(), long_word);
+    }
+
+    #[test]
+    fn test_config_tts_fields_roundtrip() {
+        let cfg = AppConfig {
+            tts_backend: TtsBackendChoice::OpenAiNeural,
+            openai_tts_voice: OpenAiVoice::Onyx,
+            tts_speed_percent: 115,
+            tts_volume_percent: 85,
+            ..AppConfig::default()
+        };
+        let raw = serde_json::to_string(&cfg).unwrap();
+        let parsed: AppConfig = serde_json::from_str(&raw).unwrap();
+        assert_eq!(parsed.tts_backend, TtsBackendChoice::OpenAiNeural);
+        assert_eq!(parsed.openai_tts_voice, OpenAiVoice::Onyx);
+        assert_eq!(parsed.tts_speed_percent, 115);
+        assert_eq!(parsed.tts_volume_percent, 85);
     }
 }

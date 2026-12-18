@@ -20,7 +20,7 @@ Thank you for helping improve **VisionTranslate**!
 On Linux, install the GUI windowing dependencies first:
 
 ```bash
-sudo apt-get install -y libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev pkg-config
+sudo apt-get install -y libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev libasound2-dev pkg-config
 ```
 
 ## Guidelines
