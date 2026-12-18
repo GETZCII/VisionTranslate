@@ -6,8 +6,9 @@ use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver};
 use vision_translate_core::{
     capture_screen, run_ocr, run_translation, vision_translate_one_shot, AppConfig, CaptureRegion,
-    HistoryEntry, HistoryStore, Language, OcrBackendChoice, PreparedImage, SystemDiagnostics,
-    TranslationDomain, TranslationRequest, TranslatorChoice, TtsController,
+    HistoryEntry, HistoryStore, Language, OcrBackendChoice, OpenAiVoice, PreparedImage,
+    SystemDiagnostics, TranslationDomain, TranslationRequest, TranslatorChoice, TtsBackendChoice,
+    TtsController,
 };
 
 enum WorkerMessage {
@@ -294,7 +295,7 @@ impl VisionTranslateApp {
                     .strong()
                     .color(ACCENT_BLUE),
             );
-            badge(ui, "v2.1 Rust", ACCENT_EMERALD);
+            badge(ui, "v2.2 Rust", ACCENT_EMERALD);
             ui.separator();
 
             egui::ComboBox::from_id_salt("source_lang_combo")
@@ -502,7 +503,11 @@ impl VisionTranslateApp {
                 }
 
                 if ui.button("🔊 Speak").clicked() {
-                    if let Err(err) = self.tts.speak(&self.source_text, self.config.source_lang) {
+                    if let Err(err) = self.tts.speak_with_config(
+                        &self.source_text,
+                        self.config.source_lang,
+                        &self.config,
+                    ) {
                         self.set_status(err.to_string(), true);
                     }
                 }
@@ -550,10 +555,11 @@ impl VisionTranslateApp {
                 }
 
                 if ui.button("🔊 Speak").clicked() {
-                    if let Err(err) = self
-                        .tts
-                        .speak(&self.translated_text, self.config.target_lang)
-                    {
+                    if let Err(err) = self.tts.speak_with_config(
+                        &self.translated_text,
+                        self.config.target_lang,
+                        &self.config,
+                    ) {
                         self.set_status(err.to_string(), true);
                     }
                 }
@@ -652,6 +658,85 @@ impl VisionTranslateApp {
                             );
                             ui.end_row();
                         });
+
+                    ui.add_space(10.0);
+                    ui.separator();
+                    ui.heading("Voice & Text-to-Speech");
+                    ui.add_space(4.0);
+
+                    egui::Grid::new("tts_settings_grid")
+                        .num_columns(2)
+                        .spacing([12.0, 8.0])
+                        .show(ui, |ui| {
+                            ui.label("Voice Engine:");
+                            egui::ComboBox::from_id_salt("cfg_tts_backend")
+                                .selected_text(self.config.tts_backend.display_name())
+                                .width(270.0)
+                                .show_ui(ui, |ui| {
+                                    for &choice in TtsBackendChoice::all() {
+                                        ui.selectable_value(
+                                            &mut self.config.tts_backend,
+                                            choice,
+                                            choice.display_name(),
+                                        );
+                                    }
+                                });
+                            ui.end_row();
+
+                            ui.label("OpenAI Voice:");
+                            egui::ComboBox::from_id_salt("cfg_openai_voice")
+                                .selected_text(self.config.openai_tts_voice.display_name())
+                                .width(270.0)
+                                .show_ui(ui, |ui| {
+                                    for &voice in OpenAiVoice::all() {
+                                        ui.selectable_value(
+                                            &mut self.config.openai_tts_voice,
+                                            voice,
+                                            voice.display_name(),
+                                        );
+                                    }
+                                });
+                            ui.end_row();
+
+                            ui.label("Speech Speed:");
+                            ui.add(
+                                egui::Slider::new(&mut self.config.tts_speed_percent, 75..=150)
+                                    .suffix("%"),
+                            );
+                            ui.end_row();
+
+                            ui.label("Volume:");
+                            ui.add(
+                                egui::Slider::new(&mut self.config.tts_volume_percent, 10..=100)
+                                    .suffix("%"),
+                            );
+                            ui.end_row();
+                        });
+
+                    ui.add_space(6.0);
+                    ui.horizontal(|ui| {
+                        if ui.button("🔊 Test Turkish Voice").clicked() {
+                            if let Err(err) = self.tts.speak_with_config(
+                                "Merhaba, yeni doğal ses motoru çok daha akıcı konuşuyor.",
+                                Language::Turkish,
+                                &self.config,
+                            ) {
+                                self.set_status(err.to_string(), true);
+                            }
+                        }
+                        if ui.button("🔊 Test English Voice").clicked() {
+                            if let Err(err) = self.tts.speak_with_config(
+                                "Hello, the new neural voice sounds clear and natural.",
+                                Language::English,
+                                &self.config,
+                            ) {
+                                self.set_status(err.to_string(), true);
+                            }
+                        }
+                        if self.tts.is_speaking() && ui.button("⏹ Stop").clicked() {
+                            self.tts.stop();
+                        }
+                    });
 
                     ui.add_space(8.0);
                     ui.checkbox(
@@ -814,6 +899,9 @@ impl VisionTranslateApp {
 impl eframe::App for VisionTranslateApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_worker();
+        if let Some(tts_err) = self.tts.take_last_error() {
+            self.set_status(tts_err, true);
+        }
 
         // Handle drag-and-drop image files anywhere on the window.
         let dropped = ctx.input(|i| i.raw.dropped_files.clone());
