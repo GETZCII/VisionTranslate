@@ -1,0 +1,21 @@
+[package]
+name = "vision-translate-gui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Native pure-Rust desktop GUI for VisionTranslate"
+
+[[bin]]
+name = "vision-translate"
+path = "src/main.rs"
+
+[dependencies]
+vision-translate-core = { path = "../vision-translate-core" }
+eframe.workspace = true
+arboard.workspace = true
+chrono.workspace = true
+
+[target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
+rfd = "0.15"

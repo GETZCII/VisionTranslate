@@ -1,82 +1,129 @@
-# VisionTranslate
-# 📷 VisionTranslate
+# VisionTranslate v2.0
 
-**VisionTranslate** is a desktop application that extracts text from images (OCR), translates it instantly from English to Turkish, and reads it aloud using smart text-to-speech technology.
+**Instant, lightweight, pure-Rust screen OCR, translation, and text-to-speech — for desktop and CLI.**
 
-![Python](https://img.shields.io/badge/Python-3.x-blue) ![GUI](https://img.shields.io/badge/GUI-Tkinter-green) ![OCR](https://img.shields.io/badge/OCR-Tesseract-orange)
+[![CI](https://github.com/GETZCII/VisionTranslate/actions/workflows/ci.yml/badge.svg)](https://github.com/GETZCII/VisionTranslate/actions/workflows/ci.yml)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+[![Rust](https://img.shields.io/badge/Built%20with-Rust-orange.svg)](https://www.rust-lang.org/)
 
----
-
-## 🇬🇧 English Description
-
-VisionTranslate is designed for gamers, students, and developers who need quick translation from images or screenshots. It captures the clipboard or a selected file, extracts the text, and provides an instant translation.
-
-### 🌟 Key Features
-
-* **📷 Advanced OCR:** Uses Google Tesseract to extract English text from images with high accuracy.
-* **📋 Clipboard Support (Ctrl+V):** Just take a screenshot (Win+Shift+S) and press Ctrl+V in the app. No need to save files!
-* **🗣️ Smart Text-to-Speech:** * Detects installed Windows voices automatically.
-    * Reads original text in English (e.g., Zira, David).
-    * Reads translated text in Turkish (detects "Tolga" or other TR voices).
-* **⚡ Instant Translation:** Uses Google Translate infrastructure for fast results.
-* **🖥️ User-Friendly GUI:** Simple and clean interface built with Tkinter.
-
-### 🛠️ Installation & Requirements
-
-1.  **Install Python Libraries:**
-    ```bash
-    pip install -r requirements.txt
-    ```
-    *(Libraries: `pytesseract`, `deep-translator`, `pyttsx3`, `Pillow`, `pyinstaller`)*
-
-2.  **Install Tesseract-OCR (Mandatory):**
-    * Download and install Tesseract-OCR.
-    * **Path:** Must be installed at `C:\Program Files\Tesseract-OCR\tesseract.exe`.
-
-### 🚀 Usage
-
-1.  Run `VisionTranslate.py` (or the `.exe` file).
-2.  Take a screenshot of any text.
-3.  Press **Ctrl+V** in the app.
-4.  Click the speaker icon 🔊 to listen to the pronunciation.
+VisionTranslate lets gamers, developers, students, and readers grab any screenshot (`Win+Shift+S` / `Ctrl+V`), drop an image file, or run a terminal command (`vt`) to extract text, translate across **15+ languages**, and listen to native pronunciation.
 
 ---
 
-## 🇹🇷 Türkçe Açıklama
+## What's New in v2.0 (Pure-Rust Rewrite)
 
-VisionTranslate, resimlerdeki veya ekran görüntülerindeki İngilizce metinleri okuyan (OCR), bunları saniyeler içinde Türkçeye çeviren ve her iki dilde sesli okuma yapabilen bir masaüstü aracıdır.
+Version 1.0 was a 43 MB bundled Python + Tkinter `.exe` limited to English -> Turkish and required manually installing Tesseract into `C:\Program Files\Tesseract-OCR`. **Version 2.0 is a complete rewrite from scratch in pure Rust:**
 
-### 🌟 Temel Özellikler
-
-* **📷 Gelişmiş OCR:** Resimlerdeki yazıları Tesseract altyapısı ile okur.
-* **📋 Pano Desteği (Ctrl+V):** Ekran alıntısı (Win+Shift+S) aldıktan sonra uygulamaya gelip Ctrl+V yapmanız yeterlidir. Dosya kaydetmeye gerek yok!
-* **🗣️ Akıllı Seslendirme:** * Bilgisayarınızdaki yüklü sesleri otomatik tarar.
-    * İngilizce metni İngilizce aksanıyla okur.
-    * Türkçe çeviriyi, sisteminizdeki Türkçe sesi (ör: Tolga) bularak okur.
-* **⚡ Hızlı Çeviri:** Google Translate altyapısını kullanır.
-* **🖥️ Kolay Arayüz:** Tkinter ile hazırlanmış sade ve anlaşılır tasarım.
-
-### 🛠️ Kurulum ve Gereksinimler
-
-1.  **Kütüphaneleri Yükleyin:**
-    ```bash
-    pip install -r requirements.txt
-    ```
-    *(Gerekli paketler: `pytesseract`, `deep-translator`, `pyttsx3`, `Pillow`, `pyinstaller`)*
-
-2.  **Tesseract-OCR Kurulumu (Zorunlu):**
-    * Tesseract-OCR programını indirip kurun.
-    * **Konum:** Programın `C:\Program Files\Tesseract-OCR` klasöründe olması şarttır.
-
-### 🚀 Nasıl Kullanılır?
-
-1.  `VisionTranslate.py` dosyasını (veya `.exe` halini) çalıştırın.
-2.  Çevirmek istediğiniz yerin ekran görüntüsünü alın.
-3.  Uygulamaya gelip **Ctrl+V** yapın.
-4.  Telaffuzu dinlemek için 🔊 butonlarını kullanın.
+| Feature | v1.0 (Python / Tkinter) | v2.0 (Pure Rust Workspace) |
+| --- | --- | --- |
+| **Binary Footprint** | ~43 MB bundled `.exe` | Compact native Rust binaries (`vision-translate` + `vt`) |
+| **Windows Setup** | Mandatory Tesseract installer | **Zero-install Windows Native OCR** (`Windows.Media.Ocr`) out of the box |
+| **OCR Engines** | Tesseract only | `Auto` chain: **Windows Native -> Tesseract -> OpenAI Vision** |
+| **Translation** | Google Translate (EN -> TR) | **Google Free**, **MyMemory**, and **OpenAI LLM** (context/domain-aware) |
+| **Languages** | English -> Turkish | **15+ languages** + Auto-Detect + 1-click swap |
+| **Interfaces** | Desktop GUI only | **Native `egui` Desktop GUI** + **`vt` CLI** (`--json`, `--speak`, `--copy`) |
+| **Game & UI Clarity** | Raw image pass-through | Automatic **2x upscaling** for small HUD/tooltip captures |
+| **Platforms** | Windows only | **Windows, Linux, and macOS** |
 
 ---
 
-### 👨‍💻 Author / Yapımcı
+## Key Features
 
-Developed by **GETZCII(Muhammed Berat YILMAZ)**
+- **Zero-Install Offline OCR on Windows:** Automatically uses the built-in Windows 10/11 WinRT `OcrEngine` on an isolated background thread so the UI never freezes.
+- **Optional AI Vision & Context-Aware Translation:** Switch OCR and/or Translator to OpenAI (`gpt-4o-mini`, `gpt-4o`, or any OpenAI-compatible base URL) with domain prompts for **General**, **Gaming / UI**, **Technical / Code**, and **Academic** text.
+- **One-Shot Vision Mode:** When both OCR and Translator are set to OpenAI, VisionTranslate extracts and translates in a single API call.
+- **Instant Clipboard & Drag-and-Drop:** Press `Ctrl+V` anywhere in the app or drag & drop PNG/JPEG/BMP/WebP files.
+- **Non-Blocking Text-to-Speech:** Speaks source or translated text using native OS voices (`System.Speech` on Windows, `say` on macOS, `spd-say`/`espeak-ng` on Linux) with instant **Stop** control.
+- **History & Markdown Export:** Keeps your last 50 translations searchable locally and exports cleanly to Markdown.
+
+---
+
+## Quick Start
+
+### 1. Download Prebuilt Binaries
+Grab the latest archive for Windows, Linux, or macOS from [**GitHub Releases**](https://github.com/GETZCII/VisionTranslate/releases).
+
+### 2. Run the Desktop App
+Launch `vision-translate` (`vision-translate.exe` on Windows):
+1. Take a screenshot (`Win+Shift+S` on Windows).
+2. Press **`Ctrl+V`** inside VisionTranslate (or drag & drop an image).
+3. View extracted text + translation side-by-side, copy, or click **Speak**.
+
+### 3. Use the `vt` CLI
+
+```bash
+# Check local OCR languages, Tesseract, TTS, and OpenAI configuration
+vt doctor
+
+# Extract text from an image and translate English -> Turkish
+vt image screenshot.png --from en --to tr
+
+# Translate whatever image or text is currently on your clipboard as JSON
+vt clipboard --to tr --json
+
+# Translate text with Gaming domain context and speak aloud
+vt text "Press [E] to salvage core components" --from en --to tr --domain gaming --speak
+
+# List supported languages
+vt languages
+```
+
+---
+
+## Configuration & OpenAI Mode
+
+Settings are stored in your OS config folder (`%APPDATA%\VisionTranslate\config.json` on Windows, `~/.config/VisionTranslate/config.json` on Linux/macOS).
+
+To use **OpenAI Vision** or **OpenAI LLM Translation**, either enter your key in **Settings** or set the environment variable:
+
+```bash
+export OPENAI_API_KEY="sk-..."
+```
+
+*(You can also point `OpenAI Base URL` to any OpenAI-compatible local/cloud endpoint.)*
+
+---
+
+## Building from Source
+
+### Prerequisites
+- Rust stable toolchain (`1.80+`) via [rustup](https://rustup.rs/)
+- On Linux:
+  ```bash
+  sudo apt-get install -y libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libssl-dev pkg-config
+  ```
+
+### Build & Test
+
+```bash
+git clone https://github.com/GETZCII/VisionTranslate.git
+cd VisionTranslate
+
+cargo test --workspace
+cargo build --workspace --release
+```
+
+Compiled binaries will be in `target/release/vision-translate` and `target/release/vt`.
+
+---
+
+## Contributing & AI Coding Agents
+
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) (structured instructions for OpenAI Codex and automated coding agents).
+
+---
+
+## Türkçe Özet (v2.0)
+
+**VisionTranslate v2.0**, Python ve Tkinter tabanlı 43 MB'lık v1.0 sürümünün **tamamen sıfırdan saf Rust ile** yeniden yazılmış halidir:
+
+- **Ek Kurulum Gerektirmez:** Windows 10/11 üzerinde gömülü **Windows Native OCR** motorunu otomatik kullanır; harici Tesseract kurulumu zorunlu değildir.
+- **Çoklu Motor & Yapay Zeka Desteği:** İsteğe bağlı olarak Tesseract veya **OpenAI Vision / GPT (`gpt-4o-mini`, `gpt-4o`)** ile oyun, teknik veya akademik bağlama duyarlı çeviri yapabilir.
+- **15+ Dil & İki Arayüz:** Hem modern koyu/açık temalı masaüstü uygulaması (`vision-translate`) hem de hızlı terminal aracı (`vt`) içerir.
+- **Pano ve Sürükle-Bırak:** `Win+Shift+S` ile ekran görüntüsü alıp uygulamada `Ctrl+V` yapmanız yeterlidir.
+
+---
+
+## Author
+
+Developed by **Muhammed Berat YILMAZ ([GETZCII](https://github.com/GETZCII))** — Licensed under [GPL-3.0](LICENSE).

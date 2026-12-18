@@ -1,0 +1,28 @@
+[workspace]
+members = [
+    "crates/vision-translate-core",
+    "crates/vision-translate-cli",
+    "crates/vision-translate-gui",
+]
+resolver = "2"
+
+[workspace.package]
+version = "2.0.0"
+edition = "2021"
+license = "GPL-3.0-only"
+authors = ["Muhammed Berat YILMAZ (GETZCII)"]
+repository = "https://github.com/GETZCII/VisionTranslate"
+
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+ureq = { version = "2.12", default-features = false, features = ["native-tls", "json"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "webp"] }
+base64 = "0.22"
+urlencoding = "2.1"
+dirs = "6.0"
+arboard = "3.4"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+clap = { version = "4.5", features = ["derive"] }
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
